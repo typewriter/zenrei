@@ -122,19 +122,26 @@ Name | String | synonym name
 
 ## Install
 
-API server
+Zenrei is a single Go server (`webapp/`) that serves the API under `/v1` and the React frontend, which is embedded into the binary.
 
-1. Download `wnjpn.db`(Japanese WordNet and English WordNet in an sqlite3 database) from http://compling.hss.ntu.edu.sg/wnja/ to `api/`
-1. Rename `mongo/mongod.conf.example` to `mongo/mongod.conf`
-2. Rename `database.yml.example` to `database.yml` (used by scripts in `creator/`)
-3. Start servers: Run `docker-compose up`
-4. Create collections: Run `creator/retreiver.rb`, `creator/parser.rb` and `creator/indexer.rb` with bundler.
-5. Try access: http://localhost:8080/v1/search?q=test
+1. Build the index to `webapp/zenrei.idx` (see below)
+2. Start the server: Run `docker-compose up --build`
+3. Try access: http://localhost:8080/ and http://localhost:8080/v1/search?q=test
 
-View server (for development)
+Build the index
 
-1. Change URL in `view/src/components/SearchBar.vue` (prefix `http://localhost:8080/`)
-2. Change directory to `view/`
-3. Run `npm run serve`
-4. Try access: http://localhost:8081/
+The API serves from a single read-only index file (`zenrei.idx`, a few MB) instead of a database.
 
+1. Clone repositories: Run `ruby retreiver.rb ruby` in `creator/`, and place the clones under `creator/data/<owner>/<repo>`
+2. Extract names: Run `ruby parser.rb` in `creator/` (writes `names.jsonl`)
+3. Build the index: Run `go run ./cmd/zenrei-index -o zenrei.idx ../creator/names.jsonl` in `webapp/`
+
+`zenrei-index` also reads `names.bson` from a `mongodump` of the database used by older versions.
+
+Development
+
+1. Download `wnjpn.db.gz` (Japanese WordNet and English WordNet in an sqlite3 database) from https://github.com/bond-lab/wnja/releases/tag/v1.1, and extract it to `webapp/`
+2. Clone golem at the commit go.mod pins: `git clone https://github.com/aaaton/golem.git webapp/golem && git -C webapp/golem checkout a9f1a1b6b185` (its dictionaries are stored with git-lfs)
+3. Build the frontend once, as the server embeds it: Run `npm ci && npm run build` in `webapp/frontend/`
+4. Start the server: Run `go run .` in `webapp/` (port 8080)
+5. Start the frontend dev server: Run `npm run dev` in `webapp/frontend/`, which proxies `/v1` to port 8080
