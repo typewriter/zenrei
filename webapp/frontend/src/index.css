@@ -1,0 +1,18 @@
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* Bootstrap 4 (the former view) underlined links only on hover; Bootstrap 5 always does. */
+a {
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}

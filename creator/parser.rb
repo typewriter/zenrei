@@ -1,7 +1,6 @@
 #!/usr/bin/env ruby
 
-require 'rubygems'
-require 'mongo'
+require 'json'
 
 module TokenType
   CLASS_NAME = 10
@@ -91,30 +90,12 @@ class RubyParser
   end
 end
 
-def delete_all
-  @settings ||= YAML.load_file('../database.yml')
-  @client ||= Mongo::Client.new(@settings['database_url'])
-  @collection ||= @client[:names]
-
-  @collection.delete_many({})
-end
-
-def register_result(result)
-  @settings ||= YAML.load_file('../database.yml')
-  @client ||= Mongo::Client.new(@settings['database_url'])
-  @collection ||= @client[:names]
-
-  @collection.insert_one(result)
-end
-
-
 BASE_DIR=File.dirname(__FILE__)
 TARGET_DIR="#{BASE_DIR}/data"
+OUTPUT=ARGV[0] || "names.jsonl"
 
-
-STDERR.puts "Collection items are removed. Are you sure?"
-STDIN.readline
-delete_all
+# One JSON object per line; api/cmd/zenrei-index builds the index from it.
+output = File.open(OUTPUT, "w")
 
 Dir::glob("#{TARGET_DIR}/**/*.rb") { |filename|
   next unless File.file?(filename)
@@ -131,8 +112,9 @@ Dir::glob("#{TARGET_DIR}/**/*.rb") { |filename|
       :type => name[0],
       :name => name[1]
     }
-    register_result(data) if name[1]
+    output.puts JSON.generate(data) if name[1]
   }
 }
+output.close
 
 
